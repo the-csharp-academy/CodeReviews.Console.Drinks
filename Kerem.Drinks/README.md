@@ -7,7 +7,7 @@ A console application for restaurant staff to browse the drinks menu. The drink 
 1. When the app starts, it shows a main menu with **Drinks Menu** and **Exit**.
 2. **Drinks Menu** fetches every drink category from the API and lists it with a number (Beer, Cocktail, Cocoa, Coffee / Tea, and so on).
 3. The employee types a category number, and the app fetches and lists all drinks in that category.
-4. The employee types the name of a drink, and the app fetches and shows its details: name, category and the glass to serve it in.
+4. The employee types the name of a drink, and the app fetches and shows its details: name, category and the glass to serve it in. The API search matches partial names, so a search such as `Margarita` can show more than one drink.
 5. The employee then returns to the main menu.
 
 ## Requirements
@@ -15,6 +15,17 @@ A console application for restaurant staff to browse the drinks menu. The drink 
 - [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0). `global.json` pins SDK 9.0.x and allows newer minor versions.
 - An internet connection, because all data comes from TheCocktailDB.
 - No database, API key or other configuration is needed. The app uses the free public test key (`1`) that is part of the API URL.
+
+### NuGet packages
+
+| Package | Used for |
+|---|---|
+| `Spectre.Console` | Selection menu, coloured output and the FIGlet banner |
+| `Newtonsoft.Json` | Deserializing the API's JSON responses into the models |
+| `Microsoft.Extensions.DependencyInjection` | Referenced but not used yet |
+| `System.Security.Permissions` | Referenced but not used yet |
+
+`dotnet restore` installs all of them.
 
 ## How to run
 
@@ -67,8 +78,19 @@ Every response has the shape `{ "drinks": [ ... ] }`. Each wrapper model maps th
 
 ### Error handling
 
-- Each service wraps its HTTP call in `try/catch` for `HttpRequestException`. If the API is unreachable or returns an error status, the app prints the error in red instead of crashing.
-- When the API returns `drinks: null`, for example for a drink name that doesn't exist, the app prints a message instead of trying to loop over an empty result.
+- Each service wraps its HTTP call in `try/catch` for `HttpRequestException`. If the API is unreachable or returns an error status, the app prints the error instead of crashing. The category and details services print the full exception with `AnsiConsole.WriteException`. The drinks-by-category service prints only the error message, in red.
+- When the API returns `drinks: null`, for example for a drink name that doesn't exist, the app prints a red message instead of looping over an empty result.
+- If the category input is not a number, or the number is outside 1–11, the app prints a red message and goes back to the main menu.
+
+### Category numbers
+
+The category list on screen is numbered in the order the API returns it. `Program.cs` maps each number from 1 to 11 to a hard-coded category name (1 = Beer, 2 = Cocktail, … 11 = Soft Drink), and passes that name to `DrinkByCategoryApiService`. If TheCocktailDB adds, removes or reorders categories, the numbers on screen and the hard-coded names will no longer match.
+
+## Known limitations
+
+- **Exit doesn't close the app yet.** The main menu only handles option 1, so choosing **2. Exit** shows the menu again. Close the app with **Ctrl+C** for now.
+- The drink name is not checked against the list that was just shown. Any name can be typed, and the search runs across all categories.
+- Each step creates and disposes its own `HttpClient`.
 
 ## Architectural choices
 
