@@ -11,6 +11,7 @@
       <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="9.0.0" />
       <PackageReference Include="Newtonsoft.Json" Version="9.0.0" />
       <PackageReference Include="Spectre.Console" Version="0.57.3-alpha.0.58" />
+      <PackageReference Include="System.Linq" Version="4.3.0" />
       <PackageReference Include="System.Security.Permissions" Version="9.0.0" />
     </ItemGroup>
 

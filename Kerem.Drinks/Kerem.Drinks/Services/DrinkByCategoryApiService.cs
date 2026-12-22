@@ -13,7 +13,7 @@ namespace Kerem.Drinks.Services ;
             _httpClient = httpClient;
         }
 
-        public async Task GetDrinkAsync(string name)
+        public async Task GetDrinkAsync(string name, List<string> drinks)
         {
             _httpClient.BaseAddress = new Uri($"https://www.thecocktaildb.com/api/json/v1/1/filter.php?c={name}");
             _httpClient.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
@@ -28,6 +28,7 @@ namespace Kerem.Drinks.Services ;
                     foreach (var property in resultList.Properties)
                     {
                         Console.WriteLine($"{num}: {property.Name}");
+                        drinks.Add(property.Name);
                         num++;
                     }
                 }
