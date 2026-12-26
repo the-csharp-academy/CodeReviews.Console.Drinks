@@ -4,11 +4,10 @@ A console application for restaurant staff to browse the drinks menu. The drink 
 
 ## What the app does
 
-1. When the app starts, it shows a main menu with **Drinks Menu** and **Exit**.
-2. **Drinks Menu** fetches every drink category from the API and lists it with a number (Beer, Cocktail, Cocoa, Coffee / Tea, and so on).
-3. The employee types a category number, and the app fetches and lists all drinks in that category.
-4. The employee types the name of a drink, and the app fetches and shows its details: name, category and the glass to serve it in. The API search matches partial names, so a search such as `Margarita` can show more than one drink.
-5. The employee then returns to the main menu.
+1. When the app starts, it fetches every drink category from the API and lists it with a number (Beer, Cocktail, Cocoa, Coffee / Tea, and so on).
+2. The employee types a category number, or `12` to exit. The app fetches and lists all drinks in the chosen category.
+3. The employee types the name of a drink from the list. The app fetches and shows its details: name, category, the glass to serve it in and the ingredients.
+4. The app then returns to the category list.
 
 ## Requirements
 
@@ -20,7 +19,7 @@ A console application for restaurant staff to browse the drinks menu. The drink 
 
 | Package | Used for |
 |---|---|
-| `Spectre.Console` | Selection menu, coloured output and the FIGlet banner |
+| `Spectre.Console` | Coloured output, exception output and the FIGlet banner |
 | `Newtonsoft.Json` | Deserializing the API's JSON responses into the models |
 | `Microsoft.Extensions.DependencyInjection` | Referenced but not used yet |
 | `System.Security.Permissions` | Referenced but not used yet |
@@ -42,9 +41,8 @@ From an IDE: open `Kerem.Drinks.slnx` in Rider or Visual Studio 2022 (17.13 or n
 
 ### Using the app
 
-- Move through the main menu with the arrow keys and press **Enter**.
-- At the category list, type the **number** of the category and press **Enter**.
-- At the drink list, type the **name** of the drink, for example `Mojito`, and press **Enter**.
+- At the category list, type the **number** of the category and press **Enter**. Type `12` to exit.
+- At the drink list, type the **name** of the drink exactly as it is shown, including upper and lower case, and press **Enter**. The number in front of the drink can't be used.
 
 ## How it works
 
@@ -52,14 +50,14 @@ From an IDE: open `Kerem.Drinks.slnx` in Rider or Visual Studio 2022 (17.13 or n
 
 ```
 Kerem.Drinks/
-├── Program.cs                         Main menu and flow between the steps
+├── Program.cs                         Category menu and flow between the steps
 ├── Models/
 │   ├── Category.cs                    Response wrapper for list.php?c=list
 │   ├── CategoriesProperties.cs        One category (strCategory)
 │   ├── Drink.cs                       Response wrapper for filter.php?c=<category>
 │   ├── Properties.cs                  One drink in a category (strDrink)
 │   ├── DrinkDetails.cs                Response wrapper for search.php?s=<name>
-│   └── DrinkDetailsProperties.cs      Drink details (strDrink, strCategory, strGlass)
+│   └── DrinkDetailsProperties.cs      Drink details (name, category, glass, ingredients 1-15)
 └── Services/
     ├── CategoryApiService.cs          Fetches and lists categories
     ├── DrinkByCategoryApiService.cs   Fetches and lists drinks in a category
@@ -79,8 +77,11 @@ Every response has the shape `{ "drinks": [ ... ] }`. Each wrapper model maps th
 ### Error handling
 
 - Each service wraps its HTTP call in `try/catch` for `HttpRequestException`. If the API is unreachable or returns an error status, the app prints the error instead of crashing. The category and details services print the full exception with `AnsiConsole.WriteException`. The drinks-by-category service prints only the error message, in red.
-- When the API returns `drinks: null`, for example for a drink name that doesn't exist, the app prints a red message instead of looping over an empty result.
-- If the category input is not a number, or the number is outside 1–11, the app prints a red message and goes back to the main menu.
+- Other errors, such as a request timeout or a response that isn't valid JSON, are not caught yet and will stop the app.
+- When the API returns `drinks: null` for the category list or the drinks in a category, the app prints a red message instead of looping over an empty result.
+- If the category input is not a number, or the number is outside 1–12, the app prints a red message and shows the category list again.
+- If the drink name is empty or not in the list that was just shown, the app prints a red message and shows the category list again.
+- Ingredient fields that are `null` in the API response are left out of the drink details.
 
 ### Category numbers
 
@@ -88,29 +89,23 @@ The category list on screen is numbered in the order the API returns it. `Progra
 
 ## Known limitations
 
-- **Exit doesn't close the app yet.** The main menu only handles option 1, so choosing **2. Exit** shows the menu again. Close the app with **Ctrl+C** for now.
-- The drink name is not checked against the list that was just shown. Any name can be typed, and the search runs across all categories.
 - Each step creates and disposes its own `HttpClient`.
 
 ## Architectural choices
 
-- **Console UI with Spectre.Console.** Spectre gives a selection menu with arrow keys, coloured output and the FIGlet banner, with very little code.
+- **Console UI with Spectre.Console.** Spectre gives coloured output and the FIGlet banner with very little code. The menus are numbered lists read with `Console.ReadLine`.
 - **One service per endpoint.** Each API call lives in its own class under `Services/`. `Program.cs` only decides what happens next and doesn't build URLs or parse JSON.
 - **Separate models per response.** Each endpoint returns different fields, so each has its own small model instead of one large shared class.
 - **Newtonsoft.Json for deserialization.** `[JsonProperty]` maps the API's `strXxx` field names to readable C# property names, such as `strDrink` → `Name`.
 - **HttpClient passed in through the constructor.** The services take an `HttpClient` instead of creating one themselves. This keeps them independent of how the client is created and leaves room for dependency injection later.
-- **Only a few detail fields.** The detail view shows name, category and glass, which are always filled in by the API. <!-- TODO: explain in your own words why you chose these fields, or update this point if you show more fields. -->
+- **Only a few detail fields.** The detail view shows name, category, glass and ingredients. Other fields in the API response, such as measures and instructions, are not shown.
 
 ## Reflection
 
-<!--
-The requirements say this part must be written in your own words, so it is left for you.
-Some questions to get you started:
-- Was this your first time consuming a Web API? What surprised you?
-- What was hard? (for example: understanding the JSON shape, async/await, HttpClient, nulls from the API)
-- What would you do differently if you started over?
-- What would you improve with more time?
-- What did you learn that you will take into the next project (building your own API)?
--->
+I had already worked with APIs in my job before this project, so making HTTP calls was not new to me. I still found it useful to go back to the basics and build the whole thing myself in a small console app.
 
-_TODO: write your reflection here._
+The hardest part was mapping the JSON to models. I had to understand the shape of each response before I could write classes that matched it.
+
+What I am most happy with is the full API flow: sending a request, turning the response into C# objects and showing the result to the user in the console.
+
+With more time, I would remove the repetition in `Program.cs`. The switch statement has eleven cases that do almost the same thing, and one shared block could replace them. I would also improve the menus, so that the user can pick a drink from the list instead of typing its exact name.
